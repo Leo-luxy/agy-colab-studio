@@ -21,9 +21,18 @@
 
 ## Sidebar Preview
 
-| Light Mode · GPU/VRAM Telemetry & Active Glow | Dark Mode · Async Training & Terminal Logs |
-| :---: | :---: |
-| <img src="docs/images/overview-light.png" alt="Colab Studio Light Overview" width="360" /> | <img src="docs/images/console-dark.png" alt="Colab Studio Dark Console" width="360" /> |
+<div align="center">
+
+**Light Mode · Quota Overview, Working Glow & 7-Stage Compute Lifecycle**
+<img src="docs/images/overview-light.png" alt="Colab Studio Quota Overview & Lifecycle" width="820" />
+
+**Light Mode · Live L4 GPU/VRAM Telemetry, System RAM/Disk & Process Table**
+<img src="docs/images/gpu-telemetry-light.png" alt="Colab Studio L4 GPU & VRAM Telemetry" width="820" />
+
+**Dark Mode · Async Training Progress & Live Terminal Logs**
+<img src="docs/images/console-dark.png" alt="Colab Studio Dark Training Console" width="820" />
+
+</div>
 
 ---
 

@@ -21,9 +21,18 @@
 
 ## 侧边栏实景预览
 
-| 亮色模式 · 算力总览、运行态流光与 L4 显存监控 | 暗色模式 · 后台训练进度与深色终端实时日志 |
-| :---: | :---: |
-| <img src="docs/images/overview-light.png" alt="Colab Studio 亮色概览" width="360" /> | <img src="docs/images/console-dark.png" alt="Colab Studio 暗色控制台" width="360" /> |
+<div align="center">
+
+**亮色模式 · CU 配额总览、运行态动态流光与 7 阶段算力生命周期**
+<img src="docs/images/overview-light.png" alt="Colab Studio 配额概览与生命周期" width="820" />
+
+**亮色模式 · L4 GPU 显存实时遥测、内存磁盘与显存进程表**
+<img src="docs/images/gpu-telemetry-light.png" alt="Colab Studio L4 GPU 与显存监控" width="820" />
+
+**暗色模式 · 后台训练进度追踪与深色终端实时日志**
+<img src="docs/images/console-dark.png" alt="Colab Studio 暗色训练终端控制台" width="820" />
+
+</div>
 
 ---
 

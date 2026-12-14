@@ -1,0 +1,21 @@
+{
+  "name": "colab-studio",
+  "displayName": "Colab Studio",
+  "version": "1.0.0",
+  "description": "Google Colab 云端算力调度与显卡监控工作台：将官方 google-colab-cli 封装为 MCP App，支持先问后开审批、显卡显存/利用率实时监测、文件传输进度、异步训练日志与一键紧急停机。",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Leo-luxy",
+    "url": "https://github.com/Leo-luxy"
+  },
+  "homepage": "https://github.com/Leo-luxy/agy-colab-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Leo-luxy/agy-colab-studio"
+  },
+  "suggestedPrompts": [
+    "检查我的 Colab 计算单元余额与可用 GPU 卡型",
+    "打开 Colab Studio 右侧监控面板并刷新活跃实例显存状态",
+    "评估跑 PyTorch 微调需要的 Colab 显卡配置与预计耗速"
+  ]
+}

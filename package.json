@@ -1,0 +1,19 @@
+{
+  "name": "agy-colab-studio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Google Antigravity MCP App 插件：合规封装官方 google-colab-cli，提供算力申请审批、显卡显存实时监控、文件传输与训练日志看板。",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

@@ -3907,50 +3907,50 @@ var require_fast_uri = __commonJS({
       schemelessOptions.skipEscape = true;
       return serialize(resolved, schemelessOptions);
     }
-    function resolveComponent(base, relative, options, skipNormalization) {
+    function resolveComponent(base, relative2, options, skipNormalization) {
       const target = {};
       if (!skipNormalization) {
         base = parse3(serialize(base, options), options);
-        relative = parse3(serialize(relative, options), options);
+        relative2 = parse3(serialize(relative2, options), options);
       }
       options = options || {};
-      if (!options.tolerant && relative.scheme) {
-        target.scheme = relative.scheme;
-        target.userinfo = relative.userinfo;
-        target.host = relative.host;
-        target.port = relative.port;
-        target.path = removeDotSegments(relative.path || "");
-        target.query = relative.query;
+      if (!options.tolerant && relative2.scheme) {
+        target.scheme = relative2.scheme;
+        target.userinfo = relative2.userinfo;
+        target.host = relative2.host;
+        target.port = relative2.port;
+        target.path = removeDotSegments(relative2.path || "");
+        target.query = relative2.query;
       } else {
-        if (relative.userinfo !== void 0 || relative.host !== void 0 || relative.port !== void 0) {
-          target.userinfo = relative.userinfo;
-          target.host = relative.host;
-          target.port = relative.port;
-          target.path = removeDotSegments(relative.path || "");
-          target.query = relative.query;
+        if (relative2.userinfo !== void 0 || relative2.host !== void 0 || relative2.port !== void 0) {
+          target.userinfo = relative2.userinfo;
+          target.host = relative2.host;
+          target.port = relative2.port;
+          target.path = removeDotSegments(relative2.path || "");
+          target.query = relative2.query;
         } else {
-          if (!relative.path) {
+          if (!relative2.path) {
             target.path = base.path;
-            if (relative.query !== void 0) {
-              target.query = relative.query;
+            if (relative2.query !== void 0) {
+              target.query = relative2.query;
             } else {
               target.query = base.query;
             }
           } else {
-            if (relative.path[0] === "/") {
-              target.path = removeDotSegments(relative.path);
+            if (relative2.path[0] === "/") {
+              target.path = removeDotSegments(relative2.path);
             } else {
               const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
               if (baseHasAuthority && !base.path) {
-                target.path = "/" + relative.path;
+                target.path = "/" + relative2.path;
               } else if (!base.path) {
-                target.path = relative.path;
+                target.path = relative2.path;
               } else {
-                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
+                target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative2.path;
               }
               target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
-            target.query = relative.query;
+            target.query = relative2.query;
           }
           target.userinfo = base.userinfo;
           target.host = base.host;
@@ -3958,7 +3958,7 @@ var require_fast_uri = __commonJS({
         }
         target.scheme = base.scheme;
       }
-      target.fragment = relative.fragment;
+      target.fragment = relative2.fragment;
       return target;
     }
     function equal(uriA, uriB, options) {
@@ -21576,6 +21576,7 @@ var import_node_fs = require("node:fs");
 var import_node_os = require("node:os");
 var import_node_path = require("node:path");
 var IS_WIN = process.platform === "win32";
+var MAX_LOG_TAIL_BYTES = 256 * 1024;
 var cachedPython = null;
 var WORKFLOW_STAGES = [
   { id: "idle", label: "\u5F85\u547D" },
@@ -21661,43 +21662,110 @@ function createDefaultState() {
     lastUpdatedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
+function toFiniteNumber(value, fallback = 0) {
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
+}
+function normalizeLogLines(rawText) {
+  if (!rawText) return [];
+  const logicalLines = rawText.split(/\r\n|\n/);
+  if (logicalLines.length > 0 && logicalLines[logicalLines.length - 1] === "") {
+    logicalLines.pop();
+  }
+  return logicalLines.map((line) => {
+    if (!line.includes("\r")) return line;
+    const segments = line.split("\r");
+    for (let i = segments.length - 1; i >= 0; i -= 1) {
+      if (segments[i].trim().length > 0) return segments[i];
+    }
+    return "";
+  });
+}
+function isSubpath(baseDir, targetPath) {
+  const rel = (0, import_node_path.relative)(baseDir, targetPath);
+  return Boolean(rel) && rel !== ".." && !rel.startsWith(`..${import_node_path.sep}`) && !(0, import_node_path.isAbsolute)(rel);
+}
 var StudioStateStore = class {
   constructor(dataDir) {
-    this.dataDir = dataDir;
-    this.stateFile = (0, import_node_path.join)(dataDir, "state.json");
-    this.logsDir = (0, import_node_path.join)(dataDir, "logs");
-    this.jobsDir = (0, import_node_path.join)(dataDir, "jobs");
+    this.dataDir = (0, import_node_path.resolve)(dataDir);
+    this.stateFile = (0, import_node_path.join)(this.dataDir, "state.json");
+    this.logsDir = (0, import_node_path.join)(this.dataDir, "logs");
+    this.jobsDir = (0, import_node_path.join)(this.dataDir, "jobs");
+    this._lastStateMtimeMs = 0;
     (0, import_node_fs.mkdirSync)(this.dataDir, { recursive: true });
     (0, import_node_fs.mkdirSync)(this.logsDir, { recursive: true });
     (0, import_node_fs.mkdirSync)(this.jobsDir, { recursive: true });
     this.state = this._load();
   }
   _load() {
+    const base = createDefaultState();
     if (!(0, import_node_fs.existsSync)(this.stateFile)) {
-      return createDefaultState();
+      this._lastStateMtimeMs = 0;
+      return base;
+    }
+    try {
+      this._lastStateMtimeMs = (0, import_node_fs.statSync)(this.stateFile).mtimeMs;
+    } catch {
+      this._lastStateMtimeMs = 0;
     }
     try {
       const raw = JSON.parse((0, import_node_fs.readFileSync)(this.stateFile, "utf-8"));
-      return { ...createDefaultState(), ...raw };
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return base;
+      }
+      return {
+        ...base,
+        ...raw,
+        sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
+        gpuMetricsBySession: raw.gpuMetricsBySession && typeof raw.gpuMetricsBySession === "object" && !Array.isArray(raw.gpuMetricsBySession) ? raw.gpuMetricsBySession : {},
+        transfers: Array.isArray(raw.transfers) ? raw.transfers : [],
+        jobs: Array.isArray(raw.jobs) ? raw.jobs : [],
+        events: Array.isArray(raw.events) ? raw.events : []
+      };
     } catch {
-      return createDefaultState();
+      return base;
+    }
+  }
+  _reloadIfChanged() {
+    if (!(0, import_node_fs.existsSync)(this.stateFile)) return;
+    try {
+      const mtimeMs = (0, import_node_fs.statSync)(this.stateFile).mtimeMs;
+      if (mtimeMs !== this._lastStateMtimeMs) {
+        this.state = this._load();
+      }
+    } catch {
     }
   }
   save() {
     this.state.lastUpdatedAt = (/* @__PURE__ */ new Date()).toISOString();
-    const tmp = `${this.stateFile}.tmp`;
-    (0, import_node_fs.writeFileSync)(tmp, JSON.stringify(this.state, null, 2), "utf-8");
-    (0, import_node_fs.renameSync)(tmp, this.stateFile);
+    const tmp = `${this.stateFile}.${process.pid}.${Date.now()}_${Math.random().toString(36).slice(2, 6)}.tmp`;
+    try {
+      (0, import_node_fs.writeFileSync)(tmp, JSON.stringify(this.state, null, 2), "utf-8");
+      (0, import_node_fs.renameSync)(tmp, this.stateFile);
+    } catch (err) {
+      try {
+        if ((0, import_node_fs.existsSync)(tmp)) (0, import_node_fs.unlinkSync)(tmp);
+      } catch {
+      }
+      throw err;
+    }
+    try {
+      this._lastStateMtimeMs = (0, import_node_fs.statSync)(this.stateFile).mtimeMs;
+    } catch {
+    }
   }
   setStage(stage) {
+    this._reloadIfChanged();
     this.state.workflowStage = stage;
     this.save();
   }
   setProposedRequest(req) {
+    this._reloadIfChanged();
     this.state.proposedRequest = req ? { ...req, updatedAt: (/* @__PURE__ */ new Date()).toISOString() } : null;
     this.save();
   }
   addEvent(type, message, detail = null) {
+    this._reloadIfChanged();
     const entry = {
       id: `evt_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
       type,
@@ -21711,11 +21779,12 @@ var StudioStateStore = class {
   }
   applyPreflight(res) {
     if (!res?.ok) return;
+    this._reloadIfChanged();
     this.state.account = {
       email: res.email || this.state.account?.email || "",
-      currentBalance: Number(res.currentBalance || 0),
-      consumptionRateHourly: Number(res.consumptionRateHourly || 0),
-      assignmentsCount: Number(res.assignmentsCount || 0),
+      currentBalance: toFiniteNumber(res.currentBalance, 0),
+      consumptionRateHourly: toFiniteNumber(res.consumptionRateHourly, 0),
+      assignmentsCount: toFiniteNumber(res.assignmentsCount, 0),
       eligibleGpus: Array.isArray(res.eligibleGpus) ? res.eligibleGpus : [],
       ineligibleGpus: Array.isArray(res.ineligibleGpus) ? res.ineligibleGpus : [],
       eligibleTpus: Array.isArray(res.eligibleTpus) ? res.eligibleTpus : [],
@@ -21739,11 +21808,13 @@ var StudioStateStore = class {
     if (!metrics?.ok) return;
     const key = metrics.sessionName || metrics.endpoint;
     if (!key) return;
+    this._reloadIfChanged();
     this.state.gpuMetricsBySession = this.state.gpuMetricsBySession || {};
     this.state.gpuMetricsBySession[key] = metrics;
     this.save();
   }
   upsertTransfer(item) {
+    this._reloadIfChanged();
     const list = this.state.transfers || [];
     const idx = list.findIndex((t) => t.id === item.id);
     if (idx >= 0) {
@@ -21756,6 +21827,7 @@ var StudioStateStore = class {
     return item;
   }
   upsertJob(job) {
+    this._reloadIfChanged();
     const list = this.state.jobs || [];
     const idx = list.findIndex((j) => j.id === job.id);
     if (idx >= 0) {
@@ -21768,6 +21840,7 @@ var StudioStateStore = class {
     return job;
   }
   syncJobsFromDisk() {
+    this._reloadIfChanged();
     let changed = false;
     for (const job of this.state.jobs || []) {
       if (!job.metaPath || !(0, import_node_fs.existsSync)(job.metaPath)) continue;
@@ -21792,31 +21865,109 @@ var StudioStateStore = class {
     if (changed) this.save();
   }
   readJobTail(jobId, maxLines = 80) {
+    this._reloadIfChanged();
     const job = (this.state.jobs || []).find((j) => j.id === jobId);
-    if (!job || !job.logPath || !(0, import_node_fs.existsSync)(job.logPath)) {
+    if (!job || typeof job.logPath !== "string" || !job.logPath.trim()) {
       return { ok: false, error: "\u6682\u65E0\u65E5\u5FD7\u8F93\u51FA", lines: [], text: "" };
     }
+    const baseDir = (0, import_node_path.resolve)(this.dataDir);
+    const candidatePath = (0, import_node_path.resolve)(job.logPath);
+    let realBaseDir = baseDir;
     try {
-      const content = (0, import_node_fs.readFileSync)(job.logPath, "utf-8");
-      const allLines = content.split(/\r?\n/);
-      const tail = allLines.slice(-Math.max(1, Math.min(400, maxLines)));
+      if ((0, import_node_fs.existsSync)(baseDir)) {
+        realBaseDir = (0, import_node_fs.realpathSync)(baseDir);
+      }
+    } catch {
+      realBaseDir = baseDir;
+    }
+    if (!(0, import_node_fs.existsSync)(candidatePath)) {
+      const withinBase = isSubpath(baseDir, candidatePath) || isSubpath(realBaseDir, candidatePath);
+      return {
+        ok: false,
+        error: withinBase ? "\u6682\u65E0\u65E5\u5FD7\u8F93\u51FA" : "\u65E5\u5FD7\u8DEF\u5F84\u8D8A\u6743\uFF0C\u5DF2\u62D2\u7EDD\u8BFB\u53D6",
+        lines: [],
+        text: ""
+      };
+    }
+    let realLogPath;
+    try {
+      realLogPath = (0, import_node_fs.realpathSync)(candidatePath);
+    } catch (err) {
+      return { ok: false, error: String(err?.message || err), lines: [], text: "" };
+    }
+    if (!isSubpath(realBaseDir, realLogPath)) {
+      return { ok: false, error: "\u65E5\u5FD7\u8DEF\u5F84\u8D8A\u6743\uFF0C\u5DF2\u62D2\u7EDD\u8BFB\u53D6", lines: [], text: "" };
+    }
+    let fd;
+    try {
+      if (!(0, import_node_fs.statSync)(realLogPath).isFile()) {
+        return { ok: false, error: "\u65E5\u5FD7\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6", lines: [], text: "" };
+      }
+      fd = (0, import_node_fs.openSync)(realLogPath, "r");
+      const st = (0, import_node_fs.fstatSync)(fd);
+      if (!st.isFile()) {
+        return { ok: false, error: "\u65E5\u5FD7\u8DEF\u5F84\u4E0D\u662F\u666E\u901A\u6587\u4EF6", lines: [], text: "" };
+      }
+      const totalBytes = st.size;
+      const truncated = totalBytes > MAX_LOG_TAIL_BYTES;
+      const readLength = truncated ? MAX_LOG_TAIL_BYTES : totalBytes;
+      const startOffset = truncated ? totalBytes - MAX_LOG_TAIL_BYTES : 0;
+      let actualBuf = Buffer.alloc(0);
+      if (readLength > 0) {
+        const buf = Buffer.allocUnsafe(readLength);
+        let bytesRead = 0;
+        while (bytesRead < readLength) {
+          const n = (0, import_node_fs.readSync)(fd, buf, bytesRead, readLength - bytesRead, startOffset + bytesRead);
+          if (n <= 0) break;
+          bytesRead += n;
+        }
+        actualBuf = bytesRead === readLength ? buf : buf.subarray(0, bytesRead);
+      }
+      let sliceStart = 0;
+      if (truncated) {
+        while (sliceStart < actualBuf.length && (actualBuf[sliceStart] & 192) === 128) {
+          sliceStart += 1;
+        }
+      }
+      let rawText = actualBuf.subarray(sliceStart).toString("utf-8");
+      if (truncated) {
+        const firstNewline = rawText.indexOf("\n");
+        if (firstNewline >= 0) {
+          rawText = rawText.slice(firstNewline + 1);
+        }
+      }
+      const allLines = normalizeLogLines(rawText);
+      const parsedMax = Number.isFinite(Number(maxLines)) ? Math.floor(Number(maxLines)) : 80;
+      const safeMax = Math.max(1, Math.min(400, parsedMax));
+      const tail = allLines.slice(-safeMax);
       return {
         ok: true,
         jobId,
         totalLines: allLines.length,
+        totalBytes,
+        truncated,
         lines: tail,
         text: tail.join("\n")
       };
     } catch (err) {
       return { ok: false, error: String(err?.message || err), lines: [], text: "" };
+    } finally {
+      if (fd !== void 0) {
+        try {
+          (0, import_node_fs.closeSync)(fd);
+        } catch {
+        }
+      }
     }
   }
   clearFinished() {
+    this._reloadIfChanged();
     this.state.transfers = (this.state.transfers || []).filter((t) => t.status === "running" || t.status === "queued");
     this.state.jobs = (this.state.jobs || []).filter((j) => j.status === "running" || j.status === "queued");
     this.save();
   }
   getDashboardSnapshot() {
+    this._reloadIfChanged();
     this.syncJobsFromDisk();
     return {
       ...this.state,

@@ -23,11 +23,13 @@
   color-scheme: light dark;
   --cs-bg: var(--color-background-primary, #f6f8fb);
   --cs-surface: var(--color-background-secondary, #ffffff);
+  --cs-surface-elevated: var(--color-background-tertiary, #f1f5f9);
   --cs-muted-bg: color-mix(in srgb, var(--color-text-primary, #0f172a) 4.5%, var(--cs-surface));
   --cs-fg: var(--color-text-primary, #0f172a);
   --cs-muted-fg: var(--color-text-secondary, #64748b);
   --cs-border: color-mix(in srgb, var(--cs-fg) 13%, var(--cs-bg));
   --cs-border-hover: color-mix(in srgb, var(--cs-fg) 26%, var(--cs-bg));
+  --cs-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 
   --cs-ok: #16a34a;
   --cs-warn: #d97706;
@@ -35,14 +37,35 @@
   --cs-info: #0284c7;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --cs-bg: var(--color-background-primary, #111318);
+    --cs-surface: var(--color-background-secondary, #191c23);
+    --cs-surface-elevated: var(--color-background-tertiary, #222631);
+    --cs-muted-bg: color-mix(in srgb, var(--color-text-primary, #f1f5f9) 6%, var(--cs-surface-elevated));
+    --cs-fg: var(--color-text-primary, #f1f5f9);
+    --cs-muted-fg: var(--color-text-secondary, #94a3b8);
+    --cs-border: color-mix(in srgb, var(--cs-fg) 18%, var(--cs-bg));
+    --cs-border-hover: color-mix(in srgb, var(--cs-fg) 32%, var(--cs-bg));
+    --cs-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+
+    --cs-ok: #22c55e;
+    --cs-warn: #f59e0b;
+    --cs-danger: #f87171;
+    --cs-info: #38bdf8;
+  }
+}
+
 :root[data-theme="dark"] {
   --cs-bg: var(--color-background-primary, #111318);
   --cs-surface: var(--color-background-secondary, #191c23);
-  --cs-muted-bg: color-mix(in srgb, var(--color-text-primary, #f1f5f9) 6%, var(--cs-surface));
+  --cs-surface-elevated: var(--color-background-tertiary, #222631);
+  --cs-muted-bg: color-mix(in srgb, var(--color-text-primary, #f1f5f9) 6%, var(--cs-surface-elevated));
   --cs-fg: var(--color-text-primary, #f1f5f9);
   --cs-muted-fg: var(--color-text-secondary, #94a3b8);
   --cs-border: color-mix(in srgb, var(--cs-fg) 18%, var(--cs-bg));
   --cs-border-hover: color-mix(in srgb, var(--cs-fg) 32%, var(--cs-bg));
+  --cs-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 
   --cs-ok: #22c55e;
   --cs-warn: #f59e0b;
@@ -52,6 +75,38 @@
 
 * {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--cs-fg) 22%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--cs-fg) 22%, transparent);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--cs-fg) 38%, transparent);
+}
+
+.btn:focus-visible,
+.tab-btn:focus-visible,
+[data-select-job]:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--cs-info);
+  outline-offset: 2px;
 }
 
 html,
@@ -86,7 +141,7 @@ body {
   border: 1px solid var(--cs-border);
   border-radius: 14px;
   padding: 13px 15px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--cs-shadow);
   transition: box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
@@ -493,6 +548,11 @@ body {
   cursor: pointer;
 }
 
+.tab-btn:hover:not(.is-active) {
+  color: var(--cs-fg);
+  background: color-mix(in srgb, var(--cs-fg) 5%, transparent);
+}
+
 .tab-btn.is-active {
   background: var(--cs-muted-bg);
   color: var(--cs-fg);
@@ -559,6 +619,15 @@ body {
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.log-pre::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.log-pre::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.55);
 }
 
 .empty-hint {

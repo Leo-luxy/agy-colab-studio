@@ -7,6 +7,7 @@
   <img src="https://img.shields.io/badge/Antigravity-2.0%2B-0ea5e9.svg" alt="Antigravity 2.0+" />
   <img src="https://img.shields.io/badge/MCP%20App-Zero%20Runtime%20Deps-f97316.svg" alt="MCP App Zero Runtime Deps" />
   <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Linux%20%7C%20Windows-64748b.svg" alt="Cross Platform" />
+  <a href="https://www.agensi.io/r/LEOLU?to=/skills/cloud-gpu-training-conductor-preflight-vram-teardown&utm_source=github"><img src="https://img.shields.io/badge/Agensi-Cross--Agent%20SKILL.md-7c3aed.svg" alt="Agensi Cross-Agent SKILL.md" /></a>
 </p>
 
 <p>
@@ -16,6 +17,8 @@
 </div>
 
 **Colab Studio** is an official-policy-compliant **Google Antigravity 2.0 MCP App** plugin that wraps [`google-colab-cli`](https://pypi.org/project/google-colab-cli/) into a standalone stdio MCP server and interactive Auxiliary Pane console — bypassing Antigravity's terminal WebSocket `403` proxy restrictions without disabling any other plugins.
+
+> **Using Claude Code, Cursor, Codex CLI, Copilot, or Gemini CLI?** Get the standalone cross-agent `SKILL.md` edition (**Cloud GPU Training Conductor: Preflight, VRAM & Teardown**) on Agensi: **[Install Skill](https://www.agensi.io/r/LEOLU?to=/skills/cloud-gpu-training-conductor-preflight-vram-teardown&utm_source=github)** · **[All Skills (agensi.io/r/LEOLU)](https://www.agensi.io/r/LEOLU?to=/creators/leo-lu&utm_source=github)**
 
 ---
 
